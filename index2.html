@@ -790,6 +790,8 @@
       const resultBackWheel = document.getElementById('resultBackWheel');
       const resultLeftPanel = document.querySelector('.result-left-panel');
       const resultRightPanel = document.querySelector('.result-right-panel');
+      const mainLeftPanel = document.querySelector('.left-panel');
+      const mainRightPanel = document.querySelector('.right-panel');
       
       // Actualizar las ruedas en la sección de resultado con la selección actual
       resultFrontWheel.src = currentWheelType;
@@ -800,6 +802,9 @@
       
       // Mostrar la sección de resultado
       resultSection.classList.add('show');
+      // Ocultar el contenido principal para evitar ver dos bicis superpuestas
+      if (mainLeftPanel) mainLeftPanel.style.visibility = 'hidden';
+      if (mainRightPanel) mainRightPanel.style.visibility = 'hidden';
       
       // Forzar que los paneles estén en su posición inicial
       resultLeftPanel.style.transform = 'translateX(-100%)';
@@ -895,6 +900,8 @@
       const resultSection = document.getElementById('resultSection');
       const resultLeftPanel = document.querySelector('.result-left-panel');
       const resultRightPanel = document.querySelector('.result-right-panel');
+      const mainLeftPanel = document.querySelector('.left-panel');
+      const mainRightPanel = document.querySelector('.right-panel');
       
       // Animar los paneles hacia afuera (animación inversa)
       resultLeftPanel.style.transform = 'translateX(-100%)';
@@ -903,6 +910,9 @@
       // Ocultar la sección después de la animación
       setTimeout(() => {
         resultSection.classList.remove('show');
+        // Restaurar el contenido principal una vez oculto el resultado
+        if (mainLeftPanel) mainLeftPanel.style.visibility = 'visible';
+        if (mainRightPanel) mainRightPanel.style.visibility = 'visible';
       }, 1500); // Duración de la animación CSS
     }
 
