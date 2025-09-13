@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bike Configurator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    /* Panel izquierdo */
+    .left-panel {
+      background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .bike-container {
+      position: relative;
+      width: 400px;
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bike-base {
+      width: 100%;
+      height: auto;
+      max-width: 350px;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+    }
+
+    .wheel {
+      position: absolute;
+      z-index: 2;
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.4));
+      object-fit: contain;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .wheel.front {
+      width: 140px;
+      height: 140px;
+      top: 45%;
+      right: 8%;
+      min-width: 140px;
+      min-height: 140px;
+      max-width: 140px;
+      max-height: 140px;
+    }
+
+    .wheel.back {
+      width: 140px;
+      height: 140px;
+      top: 45%;
+      left: 8%;
+      min-width: 140px;
+      min-height: 140px;
+      max-width: 140px;
+      max-height: 140px;
+    }
+
+    .wheel.removing {
+      opacity: 0;
+      transform: scale(0.3) rotate(180deg);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .wheel.mounting {
+      opacity: 0;
+      transform: scale(0.3) rotate(-180deg);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .wheel.mounted {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-checkout {
+      margin-top: 30px;
+      padding: 15px 30px;
+      background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+      border: none;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-checkout:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 35px rgba(255, 107, 107, 0.4);
+    }
+
+    /* Panel derecho */
+    .right-panel {
+      flex: 1;
+      background: white;
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .right-panel h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      color: #2c3e50;
+      font-weight: 700;
+    }
+
+    .right-panel h3 {
+      font-size: 1.2rem;
+      margin-bottom: 30px;
+      color: #7f8c8d;
+      font-weight: 400;
+    }
+
+    .options {
+      display: flex;
+      gap: 25px;
+      flex-wrap: wrap;
+    }
+
+    .option {
+      border: 3px solid #ecf0f1;
+      padding: 20px;
+      border-radius: 15px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      background: white;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+      min-width: 120px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      transition: left 0.5s;
+    }
+
+    .option:hover::before {
+      left: 100%;
+    }
+
+    .option.active {
+      border-color: #3498db;
+      background: linear-gradient(135deg, #3498db, #2980b9);
+      color: white;
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(52, 152, 219, 0.3);
+    }
+
+    .option:hover {
+      border-color: #3498db;
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .option img {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 10px;
+      transition: transform 0.3s ease;
+    }
+
+    .option:hover img {
+      transform: scale(1.1);
+    }
+
+    .option span {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    /* Animaciones mejoradas */
+    .wheel-enter {
+      animation: wheelIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    .wheel-exit {
+      animation: wheelOut 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes wheelIn {
+      0% { 
+        transform: scale(0) rotate(-180deg); 
+        opacity: 0; 
+      }
+      50% {
+        transform: scale(0.8) rotate(-90deg);
+        opacity: 0.7;
+      }
+      100% { 
+        transform: scale(1) rotate(0deg); 
+        opacity: 1; 
+      }
+    }
+
+    @keyframes wheelOut {
+      0% { 
+        transform: scale(1) rotate(0deg); 
+        opacity: 1; 
+      }
+      50% {
+        transform: scale(0.8) rotate(90deg);
+        opacity: 0.7;
+      }
+      100% { 
+        transform: scale(0) rotate(180deg); 
+        opacity: 0; 
+      }
+    }
+
+    /* Sección de resultado - Diseño como página principal */
+    .result-section {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .result-section.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .result-left-panel {
+      background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      transform: translateX(-100%);
+      transition: transform 1.5s ease-in-out;
+    }
+
+    .result-right-panel {
+      flex: 1;
+      background: white;
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transform: translateX(100%);
+      transition: transform 1.5s ease-in-out;
+    }
+
+    .result-section.show .result-left-panel {
+      transform: translateX(0);
+    }
+
+    .result-section.show .result-right-panel {
+      transform: translateX(0);
+    }
+
+    .result-left-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .result-bike-container {
+      position: relative;
+      width: 500px;
+      height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-bike-base {
+      width: 100%;
+      height: auto;
+      max-width: 380px; /* Reducido de 450px a 380px */
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+      transform: translateY(20px); /* Mover el esqueleto ligeramente hacia abajo */
+    }
+
+    .result-wheel {
+      position: absolute;
+      z-index: 2;
+      object-fit: contain;
+      border-radius: 50%;
+      overflow: hidden;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.4));
+    }
+
+    .result-wheel.front {
+      width: 160px; /* Aumentado de 140px a 160px */
+      height: 160px;
+      /* Posicionamiento será calculado dinámicamente */
+    }
+
+    .result-wheel.back {
+      width: 160px; /* Aumentado de 140px a 160px */
+      height: 160px;
+      /* Posicionamiento será calculado dinámicamente */
+    }
+
+
+    .result-right-panel h1 {
+      font-size: 1.8rem; /* Reducido de 2.5rem a 1.8rem */
+      margin-bottom: 8px;
+      color: #2c3e50;
+      font-weight: 700;
+    }
+
+    .result-right-panel h3 {
+      font-size: 1rem; /* Reducido de 1.2rem a 1rem */
+      margin-bottom: 25px;
+      color: #7f8c8d;
+      font-weight: 400;
+    }
+
+    .added-to-cart {
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 15px;
+      padding: 25px; /* Reducido de 30px a 25px */
+      margin-bottom: 25px;
+      text-align: center;
+    }
+
+    .added-to-cart h2 {
+      color: #2c3e50;
+      font-size: 1.4rem; /* Reducido de 1.8rem a 1.4rem */
+      margin-bottom: 15px;
+    }
+
+    .result-buttons {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .result-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      flex: 1;
+    }
+
+    .result-btn.buy-now {
+      background: #ff4c4c;
+      color: white;
+      border: 2px solid #ff4c4c;
+    }
+
+    .result-btn.buy-now:hover {
+      background: #e63939;
+      border-color: #e63939;
+    }
+
+    .result-btn.back {
+      background: white;
+      color: #ff4c4c;
+      border: 2px solid #ff4c4c;
+    }
+
+    .result-btn.back:hover {
+      background: #ff4c4c;
+      color: white;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+        height: auto;
+      }
+      
+      .bike-container {
+        width: 100%;
+        height: 250px;
+        max-width: 350px;
+        margin: 0 auto;
+      }
+      
+      .bike-base {
+        max-width: 280px;
+      }
+      
+      .wheel.front,
+      .wheel.back {
+        width: 110px;
+        height: 110px;
+      }
+      
+      .options {
+        justify-content: center;
+      }
+      
+      .right-panel {
+        padding: 30px;
+      }
+
+      .result-bike-container {
+        width: 90%;
+        height: 300px;
+      }
+
+      .result-bike-base {
+        max-width: 320px; /* Ajustado para móviles */
+      }
+
+      .result-wheel.front,
+      .result-wheel.back {
+        width: 130px; /* Ajustado para móviles */
+        height: 130px;
+      }
+
+      .result-right-panel h1 {
+        font-size: 1.5rem;
+      }
+
+      .result-right-panel h3 {
+        font-size: 0.9rem;
+      }
+
+      .added-to-cart h2 {
+        font-size: 1.2rem;
+      }
+
+      .result-buttons {
+        flex-direction: column;
+        width: 80%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Panel izquierdo -->
+  <div class="left-panel">
+    <div class="bike-container">
+      <img src="esqueleto2bici.png" alt="Bike" class="bike-base" id="bikeBase">
+
+      <!-- Ruedas iniciales -->
+      <img src="rueda11.png" class="wheel front" id="frontWheel">
+      <img src="rueda11.png" class="wheel back" id="backWheel">
+    </div>
+    <button class="btn-checkout" onclick="showBikeResult()">Comprar</button>
+    </div>
+
+  <!-- Panel derecho -->
+  <div class="right-panel">
+    <h1>Configura tu bicicleta</h1>
+    <h3>Ruedas</h3>
+      <div class="options">
+      <div class="option active" onclick="changeWheel('rueda11.png', this)">
+        <img src="rueda11.png" alt="Wheel1">
+          <span>Tipo 1</span>
+        </div>
+      <div class="option" onclick="changeWheel('rueda2.png', this)">
+          <img src="rueda2.png" alt="Wheel2">
+          <span>Tipo 2</span>
+        </div>
+      <div class="option" onclick="changeWheel('rueda3.png', this)">
+        <img src="rueda3.png" alt="Wheel3">
+          <span>Tipo 3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección de resultado -->
+  <div class="result-section" id="resultSection">
+    <!-- Panel izquierdo - Bici -->
+    <div class="result-left-panel">
+      <div class="result-bike-container">
+        <img src="esqueleto2bici.png" alt="Bike" class="result-bike-base" id="resultBikeBase">
+        <img src="rueda11.png" class="result-wheel front" id="resultFrontWheel">
+        <img src="rueda11.png" class="result-wheel back" id="resultBackWheel">
+      </div>
+    </div>
+
+    <!-- Panel derecho - Información -->
+    <div class="result-right-panel">
+      <h1>Configura tu Bicilceta</h1>
+      <h3>Ruedas</h3>
+      
+      <div class="added-to-cart">
+        <h2>Informacion de la compra</h2>
+        <div class="result-buttons">
+          <button class="result-btn buy-now" onclick="goToCheckout()">Comprar Ahora</button>
+          <button class="result-btn back" onclick="backToConfig()">Volver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Variables globales
+    let currentWheelType = 'rueda11.png';
+    let isAnimating = false;
+    let isResultSectionVisible = false;
+    
+    // Configuración de animaciones
+    const ANIMATION_CONFIG = {
+      wheelChange: {
+        duration: 500,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+      },
+      sectionTransition: {
+        duration: 1500,
+        easing: 'ease-in-out'
+      }
+    };
+    
+    // Utilidades
+    const Utils = {
+      // Debounce function para optimizar eventos
+      debounce: function(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+          const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+          };
+          clearTimeout(timeout);
+          timeout = setTimeout(later, wait);
+        };
+      },
+      
+      // Verificar si un elemento está en el viewport
+      isInViewport: function(element) {
+        const rect = element.getBoundingClientRect();
+        return (
+          rect.top >= 0 &&
+          rect.left >= 0 &&
+          rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+          rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+        );
+      },
+      
+      // Animar elemento con callback
+      animateElement: function(element, properties, duration, callback) {
+        element.style.transition = `all ${duration}ms ${ANIMATION_CONFIG.sectionTransition.easing}`;
+        
+        Object.keys(properties).forEach(prop => {
+          element.style[prop] = properties[prop];
+        });
+        
+        if (callback) {
+          setTimeout(callback, duration);
+        }
+      }
+    };
+
+    // Función mejorada para cambiar ruedas
+    function changeWheel(wheelSrc, element) {
+      try {
+        // Prevenir múltiples clics durante animación
+        if (isAnimating) {
+          console.log('Animación en progreso, ignorando clic');
+          return;
+        }
+        
+        // Si es la misma rueda, no hacer nada
+        if (currentWheelType === wheelSrc) {
+          console.log('Misma rueda seleccionada, no hay cambios');
+          return;
+        }
+
+        isAnimating = true;
+        console.log('Cambiando rueda a:', wheelSrc);
+        
+        // Quitar "active" de todos los botones
+        document.querySelectorAll('.option').forEach(opt => opt.classList.remove('active'));
+        element.classList.add('active');
+
+        const frontWheel = document.getElementById('frontWheel');
+        const backWheel = document.getElementById('backWheel');
+
+        // Verificar que los elementos existen
+        if (!frontWheel || !backWheel) {
+          console.error('Elementos de ruedas no encontrados');
+          isAnimating = false;
+          return;
+        }
+
+        // Animación de desmontaje de ruedas actuales
+        frontWheel.classList.add('removing');
+        backWheel.classList.add('removing');
+
+        setTimeout(() => {
+          // Cambiar el tipo de rueda actual
+          currentWheelType = wheelSrc;
+          
+          // Cambiar las imágenes de las ruedas
+          frontWheel.src = wheelSrc;
+          backWheel.src = wheelSrc;
+
+          // Remover clases de desmontaje y agregar de montaje
+          frontWheel.classList.remove('removing');
+          backWheel.classList.remove('removing');
+          frontWheel.classList.add('mounting');
+          backWheel.classList.add('mounting');
+
+          // Animación de montaje de nuevas ruedas
+          setTimeout(() => {
+            frontWheel.classList.remove('mounting');
+            backWheel.classList.remove('mounting');
+            frontWheel.classList.add('mounted');
+            backWheel.classList.add('mounted');
+
+            // Limpiar clases después de la animación
+            setTimeout(() => {
+              frontWheel.classList.remove('mounted');
+              backWheel.classList.remove('mounted');
+              isAnimating = false;
+              console.log('Cambio de rueda completado');
+            }, 700);
+          }, 100);
+        }, ANIMATION_CONFIG.wheelChange.duration);
+        
+      } catch (error) {
+        console.error('Error en changeWheel:', error);
+        isAnimating = false;
+      }
+    }
+
+    // Función mejorada para ajustar posiciones de ruedas
+    function adjustWheelPositions() {
+      const bikeBase = document.getElementById('bikeBase');
+      const frontWheel = document.getElementById('frontWheel');
+      const backWheel = document.getElementById('backWheel');
+      
+      // Función para calcular posiciones
+      function calculatePositions() {
+        const bikeWidth = bikeBase.offsetWidth;
+        const bikeHeight = bikeBase.offsetHeight;
+        
+        if (bikeWidth === 0 || bikeHeight === 0) return; // Esperar a que se cargue
+        
+        // Posiciones alineadas con los engranajes de la bici
+        // Rueda delantera: bajada para alinearse mejor con el eje delantero
+        const frontWheelLeft = (bikeWidth * 0.88) - 70; // 88% del ancho, alineada con engranaje delantero
+        const frontWheelTop = (bikeHeight * 0.82) - 70;  // 82% de la altura, bajada para mejor alineación
+        
+        // Rueda trasera: bajada para alinearse como la rueda delantera
+        const backWheelLeft = (bikeWidth * 0.22) - 70;  // 22% del ancho, alineada con engranaje trasero
+        const backWheelTop = (bikeHeight * 0.82) - 70;   // 82% de la altura, alineada como la delantera
+        
+        // Aplicar posiciones
+        frontWheel.style.left = frontWheelLeft + 'px';
+        frontWheel.style.top = frontWheelTop + 'px';
+        backWheel.style.left = backWheelLeft + 'px';
+        backWheel.style.top = backWheelTop + 'px';
+        
+        console.log('Posiciones ajustadas:', {
+          bikeSize: { width: bikeWidth, height: bikeHeight },
+          frontWheel: { left: frontWheelLeft, top: frontWheelTop },
+          backWheel: { left: backWheelLeft, top: backWheelTop }
+        });
+      }
+      
+      // Si la imagen ya está cargada
+      if (bikeBase.complete && bikeBase.naturalHeight !== 0) {
+        calculatePositions();
+      } else {
+        // Esperar a que la imagen se cargue
+        bikeBase.onload = calculatePositions;
+      }
+    }
+
+    // Inicializar cuando el DOM esté listo
+    document.addEventListener('DOMContentLoaded', function() {
+      adjustWheelPositions();
+    });
+
+    // Reajustar posiciones si la ventana cambia de tamaño
+    window.addEventListener('resize', function() {
+      setTimeout(adjustWheelPositions, 100);
+    });
+
+    // Función para ajustar posiciones manualmente (útil para debugging)
+    function fineTuneWheelPositions(frontLeft, frontTop, backLeft, backTop) {
+      const frontWheel = document.getElementById('frontWheel');
+      const backWheel = document.getElementById('backWheel');
+      
+      if (frontLeft !== undefined) frontWheel.style.left = frontLeft + 'px';
+      if (frontTop !== undefined) frontWheel.style.top = frontTop + 'px';
+      if (backLeft !== undefined) backWheel.style.left = backLeft + 'px';
+      if (backTop !== undefined) backWheel.style.top = backTop + 'px';
+      
+      console.log('Posiciones ajustadas manualmente');
+    }
+
+    // Función para ajustar posiciones con valores relativos
+    function adjustWheelPositionsRelative(frontLeftOffset, frontTopOffset, backLeftOffset, backTopOffset) {
+      const bikeBase = document.getElementById('bikeBase');
+      const frontWheel = document.getElementById('frontWheel');
+      const backWheel = document.getElementById('backWheel');
+      
+      const bikeWidth = bikeBase.offsetWidth;
+      const bikeHeight = bikeBase.offsetHeight;
+      
+      if (bikeWidth === 0 || bikeHeight === 0) return;
+      
+      const frontWheelLeft = (bikeWidth * 0.88) - 70 + (frontLeftOffset || 0);
+      const frontWheelTop = (bikeHeight * 0.78) - 70 + (frontTopOffset || 0);
+      const backWheelLeft = (bikeWidth * 0.22) - 70 + (backLeftOffset || 0);
+      const backWheelTop = (bikeHeight * 0.78) - 70 + (backTopOffset || 0);
+      
+      frontWheel.style.left = frontWheelLeft + 'px';
+      frontWheel.style.top = frontWheelTop + 'px';
+      backWheel.style.left = backWheelLeft + 'px';
+      backWheel.style.top = backWheelTop + 'px';
+      
+      console.log('Posiciones ajustadas con offset:', {
+        frontWheel: { left: frontWheelLeft, top: frontWheelTop },
+        backWheel: { left: backWheelLeft, top: backWheelTop }
+      });
+    }
+
+    // Función para mostrar la sección de resultado
+    function showBikeResult() {
+      const resultSection = document.getElementById('resultSection');
+      const resultFrontWheel = document.getElementById('resultFrontWheel');
+      const resultBackWheel = document.getElementById('resultBackWheel');
+      const resultLeftPanel = document.querySelector('.result-left-panel');
+      const resultRightPanel = document.querySelector('.result-right-panel');
+      
+      // Actualizar las ruedas en la sección de resultado con la selección actual
+      resultFrontWheel.src = currentWheelType;
+      resultBackWheel.src = currentWheelType;
+      
+      // Actualizar el texto de la configuración seleccionada
+      updateResultText();
+      
+      // Mostrar la sección de resultado
+      resultSection.classList.add('show');
+      
+      // Forzar que los paneles estén en su posición inicial
+      resultLeftPanel.style.transform = 'translateX(-100%)';
+      resultRightPanel.style.transform = 'translateX(100%)';
+      
+      // Activar la animación después de un pequeño delay
+      setTimeout(() => {
+        resultLeftPanel.style.transform = 'translateX(0)';
+        resultRightPanel.style.transform = 'translateX(0)';
+      }, 50);
+      
+      // Calcular posiciones correctas para la sección de resultado después de la animación
+      setTimeout(() => {
+        adjustResultWheelPositions();
+      }, 800); // Esperar a que la animación esté a la mitad
+    }
+
+    // Función para actualizar el texto de la configuración seleccionada
+    function updateResultText() {
+      let wheelName = 'Type 1';
+      
+      // Determinar el nombre de la rueda seleccionada
+      if (currentWheelType === 'rueda11.png') {
+        wheelName = 'Type 1';
+      } else if (currentWheelType === 'rueda2.png') {
+        wheelName = 'Type 2';
+      } else if (currentWheelType === 'rueda3.png') {
+        wheelName = 'Type 3';
+      }
+      
+      // Actualizar el texto en la sección de resultado
+      const resultTitle = document.querySelector('.result-right-panel h1');
+      const resultSubtitle = document.querySelector('.result-right-panel h3');
+      
+      if (resultTitle) resultTitle.textContent = 'Configure the Bike';
+      if (resultSubtitle) resultSubtitle.textContent = `Wheels - ${wheelName} Selected`;
+      
+      console.log('Configuración mostrada:', wheelName);
+    }
+
+    // Función para ajustar posiciones de ruedas en la sección de resultado
+    function adjustResultWheelPositions() {
+      const resultBikeBase = document.getElementById('resultBikeBase');
+      const resultFrontWheel = document.getElementById('resultFrontWheel');
+      const resultBackWheel = document.getElementById('resultBackWheel');
+      
+      // Función para calcular posiciones
+      function calculateResultPositions() {
+        const bikeWidth = resultBikeBase.offsetWidth;
+        const bikeHeight = resultBikeBase.offsetHeight;
+        
+        if (bikeWidth === 0 || bikeHeight === 0) return;
+        
+        // Usar las mismas proporciones que funcionan en la página principal
+        // Rueda delantera: alineada con el engranaje delantero
+        const frontWheelLeft = (bikeWidth * 0.96) - 80; // 96% del ancho, movida más hacia la derecha
+        const frontWheelTop = (bikeHeight * 1.02) - 80;  // 102% de la altura, bajada más para alinearse
+        
+        // Rueda trasera: alineada con el engranaje trasero
+        const backWheelLeft = (bikeWidth * 0.31) - 80;  // 31% del ancho, movida más hacia la derecha
+        const backWheelTop = (bikeHeight * 1.02) - 80;   // 102% de la altura, bajada más para alinearse
+        
+        // Aplicar posiciones
+        resultFrontWheel.style.left = frontWheelLeft + 'px';
+        resultFrontWheel.style.top = frontWheelTop + 'px';
+        resultBackWheel.style.left = backWheelLeft + 'px';
+        resultBackWheel.style.top = backWheelTop + 'px';
+        
+        console.log('Posiciones de resultado ajustadas:', {
+          bikeSize: { width: bikeWidth, height: bikeHeight },
+          frontWheel: { left: frontWheelLeft, top: frontWheelTop },
+          backWheel: { left: backWheelLeft, top: backWheelTop }
+        });
+      }
+      
+      // Si la imagen ya está cargada
+      if (resultBikeBase.complete && resultBikeBase.naturalHeight !== 0) {
+        calculateResultPositions();
+      } else {
+        // Esperar a que la imagen se cargue
+        resultBikeBase.onload = calculateResultPositions;
+      }
+    }
+
+    // Función para ir al checkout
+    function goToCheckout() {
+      alert('¡Redirigiendo al proceso de compra!');
+      // Aquí puedes agregar la lógica para ir al checkout real
+    }
+
+    // Función para volver a la configuración
+    function backToConfig() {
+      const resultSection = document.getElementById('resultSection');
+      const resultLeftPanel = document.querySelector('.result-left-panel');
+      const resultRightPanel = document.querySelector('.result-right-panel');
+      
+      // Animar los paneles hacia afuera (animación inversa)
+      resultLeftPanel.style.transform = 'translateX(-100%)';
+      resultRightPanel.style.transform = 'translateX(100%)';
+      
+      // Ocultar la sección después de la animación
+      setTimeout(() => {
+        resultSection.classList.remove('show');
+      }, 1500); // Duración de la animación CSS
+    }
+
+    // Función para ajustar posiciones de resultado manualmente
+    function fineTuneResultWheelPositions(frontLeft, frontTop, backLeft, backTop) {
+      const resultFrontWheel = document.getElementById('resultFrontWheel');
+      const resultBackWheel = document.getElementById('resultBackWheel');
+      
+      if (frontLeft !== undefined) resultFrontWheel.style.left = frontLeft + 'px';
+      if (frontTop !== undefined) resultFrontWheel.style.top = frontTop + 'px';
+      if (backLeft !== undefined) resultBackWheel.style.left = backLeft + 'px';
+      if (backTop !== undefined) resultBackWheel.style.top = backTop + 'px';
+      
+      console.log('Posiciones de resultado ajustadas manualmente');
+    }
+
+    // Función para ajustar posiciones de resultado con valores relativos
+    function adjustResultWheelPositionsRelative(frontLeftOffset, frontTopOffset, backLeftOffset, backTopOffset) {
+      const resultBikeBase = document.getElementById('resultBikeBase');
+      const resultFrontWheel = document.getElementById('resultFrontWheel');
+      const resultBackWheel = document.getElementById('resultBackWheel');
+      
+      const bikeWidth = resultBikeBase.offsetWidth;
+      const bikeHeight = resultBikeBase.offsetHeight;
+      
+      if (bikeWidth === 0 || bikeHeight === 0) return;
+      
+      const frontWheelLeft = (bikeWidth * 0.96) - 80 + (frontLeftOffset || 0);
+      const frontWheelTop = (bikeHeight * 1.02) - 80 + (frontTopOffset || 0);
+      const backWheelLeft = (bikeWidth * 0.31) - 80 + (backLeftOffset || 0);
+      const backWheelTop = (bikeHeight * 1.02) - 80 + (backTopOffset || 0);
+      
+      resultFrontWheel.style.left = frontWheelLeft + 'px';
+      resultFrontWheel.style.top = frontWheelTop + 'px';
+      resultBackWheel.style.left = backWheelLeft + 'px';
+      resultBackWheel.style.top = backWheelTop + 'px';
+      
+      console.log('Posiciones de resultado ajustadas con offset:', {
+        frontWheel: { left: frontWheelLeft, top: frontWheelTop },
+        backWheel: { left: backWheelLeft, top: backWheelTop }
+      });
+    }
+
+    // Hacer las funciones disponibles globalmente para debugging
+    window.fineTuneWheelPositions = fineTuneWheelPositions;
+    window.adjustWheelPositionsRelative = adjustWheelPositionsRelative;
+    window.fineTuneResultWheelPositions = fineTuneResultWheelPositions;
+    window.adjustResultWheelPositionsRelative = adjustResultWheelPositionsRelative;
+  </script>
+</body>
+</html>
